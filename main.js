@@ -1,9 +1,3 @@
-// HTMLの中の h1 タグを探して、文字を書き換える
-const title = document.querySelector('h1');
-title.innerText = 'JavaScriptが動いている';
-
-// ブラウザの「検証」画面で見れるログを出力
-console.log("Node.jsとViteの環境でJavaScriptが動いている");
 
 async function fetchPosts() {
     try {
@@ -12,18 +6,15 @@ async function fetchPosts() {
         const posts = await response.json();
 
         // 画面に表示する
-        const container = document.querySelector('body');
-        container.innerHTML = `
-        <h1>My Memo 本物の投稿リスト</h1>
-        <div id='post-list'>
-            ${posts.map(post => `
-                <div style="border: 1px solid #646cff; margin: 10px; padding: 10px; border-radius: 8px;">
-                    <h3>${post.title}</h3>
-                    <p>${post.content}</p>
-                </div>
-            `).join('')}
-        </div>
-        `;
+        const ListContainer = document.querySelector('#post-list');
+
+        ListContainer.innerHTML = posts.map(post => `
+            <div style="border: 1px solid #646cff; margin: 10px; padding: 10px; border-radius: 8px;">
+                <h3>${post.title}</h3>
+                <p>${post.content}</p>
+                <small style="color: gray;">${post.createdAt || ''}</small>
+            </div>
+            `).join('');
     } catch (error) {
         console.error("データが取れませんでした。Javaは起動してる？:", error);
     }
@@ -31,3 +22,49 @@ async function fetchPosts() {
 
 // 実行
 fetchPosts();
+
+// 1. 投稿ボタンをクリックした時のイベントを設定
+document.querySelector('#submit-btn').addEventListener('click', async () => {
+
+    // 2. フォームからタイトルと内容を取得
+    const titleInput = document.querySelector('#post-title');
+    const contentInput = document.querySelector('#post-content');
+
+    // 送るデータを作成(JavaのPostクラスの構造に合わせる)
+    const newPost = {
+        title: titleInput.value,
+        content: contentInput.value
+    };
+
+    if (!newPost.title) {
+        alert("タイトルを入れてね！");
+        return;
+    }
+
+    try {
+
+        // javaのAPIにPOSTリクエストを送る
+        const response = await fetch('http://localhost:8080/api/posts', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(newPost)
+        });
+
+        if (response.ok) {
+            console.log("投稿が成功しました！");
+            
+            // 入力欄をきれいにする
+            titleInput.value = '';
+            contentInput.value = '';
+
+            // 一覧を最新の状態に更新する（既存の表示関数を呼ぶ）
+            fetchPosts();
+        } else {
+            alert("投稿に失敗しました。サーバーの状態を確認してね。");
+        }
+    } catch (error) {
+        console.error("投稿の送信に失敗しました。Javaは起動してる？:", error);
+    }
+});
