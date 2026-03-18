@@ -13,8 +13,14 @@ async function fetchPosts() {
                 <h3>${post.title}</h3>
                 <p>${post.content}</p>
                 <small style="color: gray;">${post.createdAt || ''}</small>
+
+                <button
+                    onclick="deletePost(${post.id})"
+                    style="margin-top: 10px; background-color: #ff4b4b; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">
+                    削除
+                </button>
             </div>
-            `).join('');
+        `).join('');
     } catch (error) {
         console.error("データが取れませんでした。Javaは起動してる？:", error);
     }
@@ -67,4 +73,27 @@ document.querySelector('#submit-btn').addEventListener('click', async () => {
     } catch (error) {
         console.error("投稿の送信に失敗しました。Javaは起動してる？:", error);
     }
-});
+},
+
+// 削除用の関数
+window.deletePost = async (id) => {
+    if (!confirm("本当に削除してもよろしいですか？")) return;
+
+    try {
+        const response = await fetch(`http://localhost:8080/api/posts/${id}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            console.log(`ID:${id}の削除に成功しました`);
+            // 画面を最新の状態にする
+            fetchPosts();
+        } else {
+            alert("削除に失敗しました。サーバーの状態を確認してね。");
+        }
+    } catch (error) {
+        console.error("通信エラー:", error);
+    }
+}
+
+);
